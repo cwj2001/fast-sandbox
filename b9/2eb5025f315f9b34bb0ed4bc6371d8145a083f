@@ -1,0 +1,36 @@
+cmd/sandboxtemplate-builder/execd_extract_test.go
+  h_b23a6a8439c0dd 1-5,7-10,12-286,487-489
+  h_b23a6a8439c0dd 6,11,287-486
+cmd/sandboxtemplate-builder/mitm.go
+  h_b23a6a8439c0dd 101-102,105-106
+  h_b23a6a8439c0dd 18
+cmd/sandboxtemplate-builder/oci.go
+  h_b23a6a8439c0dd 133-134,137,139-140,156-176,178,181-186,195-202,219,221-223,259,282-283,290-293,295,297-299,301,303-306,311-327,331-333,337,340-343,345-348,353-357,360-361,365-369,376,379-383,386-404,476-479,482-483,487-489,492-493,497-498,503,505-511,516-526,528-538,542-548,550-554,556-612,616-640,642-652,655-681
+  h_b23a6a8439c0dd 22,135-136,138,141-155,177,179-180,207-218,220,224-252,254-255,257-258,260-281,284-289,294,296,302,307-310,328-330,334-336,338-339,344,349-352,358-359,362-364,370-375,377-378,384-385,405-453,455-462,464-465,467,469,471-475,484-486,490-491,496,499-500,512-515,613-615
+cmd/sandboxtemplate-builder/convert.go
+  h_b23a6a8439c0dd 209-219,224,227-230,232-245,263-264,267-268,271,285,289,323,327-328,341,347-348,350-352,354,360
+  h_b23a6a8439c0dd 19,208,225-226,265-266,274-279,283,288,349,361,363,365
+cmd/fsb-vm/build_firecracker.go
+  h_b23a6a8439c0dd 13,97-98
+cmd/fsb-vm/inject.go
+  h_b23a6a8439c0dd 8-9,25-28,30-41,60-62,65,77
+cmd/fsb-vm/inject_test.go
+  h_b23a6a8439c0dd 1-100
+cmd/sandboxtemplate-builder/convert_test.go
+  h_b23a6a8439c0dd 375-376,385-386
+cmd/sandboxtemplate-builder/guest_control.go
+  h_b23a6a8439c0dd 14,55
+internal/guestfs/rooted.go
+  h_b23a6a8439c0dd 1-278
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b92eb5025f315f9b34bb0ed4bc6371d8145a083f",
+  "prompts": {},
+  "humans": {
+    "h_b23a6a8439c0dd": {
+      "author": "unknown"
+    }
+  }
+}
