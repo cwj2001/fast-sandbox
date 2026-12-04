@@ -1,0 +1,77 @@
+internal/runtime/firecracker/driver_test.go
+  h_b23a6a8439c0dd 7,276-279
+internal/runtime/firecracker/rootfs_identity_linux.go
+  h_b23a6a8439c0dd 56-59,61-75,80-88
+  h_b23a6a8439c0dd 76-77
+internal/runtime/firecracker/native_attachment.go
+  h_b23a6a8439c0dd 1-12,14-166,173-246,248-475
+  h_b23a6a8439c0dd 13,167-172,247
+internal/fastlet/sandbox/manager.go
+  h_b23a6a8439c0dd 233-234,239-254
+internal/runtime/firecracker/native_attachment_linux_test.go
+  h_b23a6a8439c0dd 1-6,8-11,13-63,65-89,110-114
+  h_b23a6a8439c0dd 7,12,64,90-109
+internal/controlplane/reconciler/sandboxpool_controller_test.go
+  h_b23a6a8439c0dd 40,3635-3696
+internal/runtime/contract/runtime.go
+  h_b23a6a8439c0dd 215-236,238-248
+  h_b23a6a8439c0dd 237
+internal/runtime/firecracker/rootfs_lifecycle_lock.go
+  h_b23a6a8439c0dd 163
+config/crd/sandbox.fast.io_sandboxpools.yaml
+  h_b23a6a8439c0dd 102-112
+api/v1alpha2/validation_test.go
+  h_b23a6a8439c0dd 147-241
+internal/controlplane/reconciler/sandboxpool_controller.go
+  h_b23a6a8439c0dd 46,220-232,1523-1526,1528-1547,1580-1582
+internal/runtime/firecracker/native_attachment_other.go
+  h_b23a6a8439c0dd 1-24
+internal/fastlet/sandbox/actions_native_test.go
+  h_b23a6a8439c0dd 1-120,122-205,207-210,213-260,262-276
+  h_b23a6a8439c0dd 121,206,211-212,261
+api/v1alpha2/sandboxpool_types.go
+  h_b23a6a8439c0dd 241-251
+internal/runtime/firecracker/native_attachment_linux.go
+  h_b23a6a8439c0dd 1-12,14-100,102-149,151,153-154,161-167,169,171-174,176-177,180-196,199-272,277-279
+  h_b23a6a8439c0dd 13,101,150,152,155-160,168,170,175,178-179,197-198,273-276
+internal/runtime/firecracker/driver.go
+  h_b23a6a8439c0dd 68-80,168-171,613-616,623-625,889,898,971-986,1280,1385-1388,1393-1395,1452-1455,1462-1464,1597,2212
+internal/protocol/action/types.go
+  h_b23a6a8439c0dd 98-116,120-125,127-130,133
+  h_b23a6a8439c0dd 117-119,126
+api/v1alpha2/validation.go
+  h_b23a6a8439c0dd 174-184
+internal/runtime/firecracker/client.go
+  h_b23a6a8439c0dd 117
+internal/runtime/firecracker/rootfs_identity_other.go
+  h_b23a6a8439c0dd 12
+internal/fastlet/sandbox/actions.go
+  h_b23a6a8439c0dd 9-10,19,133-172,174-197,201-246
+  h_b23a6a8439c0dd 12,173,198-200
+internal/fastlet/action/manager_test.go
+  h_b23a6a8439c0dd 1115-1209,1211-1213,1223-1237,1253-1346,1354,1384
+  h_b23a6a8439c0dd 1210,1214-1222,1238-1252,1347-1353,1355-1383
+internal/runtime/firecracker/rootfs_coordinator.go
+  h_b23a6a8439c0dd 358,526
+internal/fastlet/action/manager.go
+  h_b23a6a8439c0dd 15-16,43-48,64-68,379-380,422-439,463-484,1109-1121,1123,1193-1205,1208,1439-1441,1453-1455,1839-1861,1865-1929
+  h_b23a6a8439c0dd 22,1862-1864
+internal/runtime/firecracker/native_attachment_test.go
+  h_b23a6a8439c0dd 1-15,17-28,30-98,100-145,147-189,191-208,210-423,438-482
+  h_b23a6a8439c0dd 16,29,99,146,190,209,424-437
+internal/runtime/firecracker/state.go
+  h_b23a6a8439c0dd 57-58
+internal/fastlet/sandbox/runtime.go
+  h_b23a6a8439c0dd 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "22526efb526ed580b7ba6214b3c96965c5353d36",
+  "prompts": {},
+  "humans": {
+    "h_b23a6a8439c0dd": {
+      "author": "unknown"
+    }
+  }
+}
