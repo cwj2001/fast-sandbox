@@ -524,6 +524,7 @@ func (d *Driver) abortDeadRootfsCapture(ctx context.Context, state *SandboxState
 	delete(d.processes, state.Config.Identity.SandboxUID)
 	d.mu.Unlock()
 	state.PID = 0
+	state.VMMProcessID = ""
 	state.APIAddress = ""
 	state.Phase = PhaseFailed
 	state.FailureMessage = "rootfs capture source exited; captured artifact discarded"

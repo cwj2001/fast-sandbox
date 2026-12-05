@@ -55,6 +55,7 @@ type SandboxState struct {
 	Phase             VMPhase                             `json:"phase"`
 	DirtyPagesTracked bool                                `json:"dirtyPagesTracked,omitempty"`
 	PID               int                                 `json:"pid,omitempty"`
+	VMMProcessID      string                              `json:"vmmProcessID,omitempty"` // pins VMM across PID reuse; pre-upgrade VMs fail closed until recreated
 	APIAddress        string                              `json:"apiAddress,omitempty"`
 	CreatedAt         int64                               `json:"createdAt"`
 	FailureMessage    string                              `json:"failureMessage,omitempty"`
