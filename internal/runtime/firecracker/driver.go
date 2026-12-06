@@ -946,6 +946,7 @@ func (d *Driver) EnsureSandbox(ctx context.Context, input *fastletapi.EnsureSand
 			observability.End(launchSpan, saveErr)
 			return nil, saveErr
 		}
+		stageMsg := "firecracker API socket did not appear"
 		err = d.waitSocket(launchCtx, state.APIAddress, firecrackerSocketWaitTimeout)
 		if err == nil && selectedVMM != nil {
 			client := d.newClient(state.APIAddress)
@@ -956,12 +957,19 @@ func (d *Driver) EnsureSandbox(ctx context.Context, input *fastletapi.EnsureSand
 				err = fmt.Errorf("launched VMM version %s differs from selected %s", actual, selectedVMM.Version)
 			}
 		}
+		if err == nil {
+			stageMsg = "capture firecracker VMM process identity"
+			if state.VMMProcessID, err = d.captureLaunchProcessIdentity(launchCtx, state.APIAddress, state.PID); err == nil && state.VMMProcessID != "" {
+				stageMsg = "persist firecracker VMM process identity"
+				err = saveStateAtomic(directory, state)
+			}
+		}
 		if err != nil {
 			detail := readProcessLog(logDir)
 			d.killAndForget(identity.SandboxUID, process.PID())
 			releaseSlot()
 			observability.End(launchSpan, err)
-			return nil, fmt.Errorf("%w: firecracker API socket did not appear: %w%s", ErrRuntimeNotInitialized, err, detail)
+			return nil, fmt.Errorf("%w: %s: %w%s", ErrRuntimeNotInitialized, stageMsg, err, detail)
 		}
 	}
 	observability.End(launchSpan, err)
@@ -1249,6 +1257,7 @@ func (d *Driver) deleteSandbox(ctx context.Context, sandboxID string, retainTerm
 	}
 	if retainTerminalRecord {
 		state.PID = 0
+		state.VMMProcessID = ""
 		state.APIAddress = ""
 		if err := saveState(directory, state); err != nil {
 			return fmt.Errorf("persist reclaimed terminal sandbox %s: %w", sandboxID, err)
@@ -1394,6 +1403,7 @@ func (d *Driver) recoverPinnedBoot(ctx context.Context, directory string, state 
 		}
 	} else if d.recordedVMMExited(state) {
 		state.PID = 0
+		state.VMMProcessID = ""
 		return d.recoverDeadSandbox(ctx, state, directory, manager, nil, retire, true)
 	}
 	klog.ErrorS(err, "isolating unverifiable rootfs boot", "sandboxID", state.Config.Identity.SandboxUID)
@@ -1551,6 +1561,7 @@ func (d *Driver) recoverDeadSandbox(ctx context.Context, state *SandboxState, di
 	}
 	if retainTerminalRecord {
 		state.PID = 0
+		state.VMMProcessID = ""
 		state.APIAddress = ""
 		return saveState(directory, state)
 	}

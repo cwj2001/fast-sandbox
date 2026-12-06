@@ -12,6 +12,7 @@ import (
 	runtimecatalog "fast-sandbox/internal/catalog/runtime"
 	dataplane "fast-sandbox/internal/dataplane/contract"
 	infracontract "fast-sandbox/internal/infra/contract"
+	actionapi "fast-sandbox/internal/protocol/action"
 	fastletapi "fast-sandbox/internal/protocol/fastlet"
 )
 
@@ -97,6 +98,12 @@ type ImageDelivery interface {
 // until the complete restore set is committed in the local cache.
 type CheckpointDelivery interface {
 	DeliverCheckpoint(ctx context.Context, restore *fastletapi.RestoreSpec) (ImageDeliveryStatus, error)
+}
+
+// NativeAttachmentProvider is an optional runtime extension (Firecracker) that resolves
+// verified, owner-scoped host netns and virtio-vsock descriptors for v2 Handlers.
+type NativeAttachmentProvider interface {
+	ResolveNativeAttachment(ctx context.Context, identity fastletapi.SandboxIdentity) (*actionapi.NativeAttachment, error)
 }
 
 // SnapshotResult reports the artifact set produced by one snapshot.

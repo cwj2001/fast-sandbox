@@ -43,6 +43,13 @@ func (d *Driver) finishVerifiedRootfsAdoption(ctx context.Context, directory str
 	if state.Phase != PhaseStarting || state.Config.Desired.RootfsBootDigest == "" {
 		return nil
 	}
+	if state.VMMProcessID == "" {
+		procID, err := d.captureLaunchProcessIdentity(ctx, state.APIAddress, state.PID)
+		if err != nil {
+			return err
+		}
+		state.VMMProcessID = procID
+	}
 	spec, id := state.Config.Desired, state.Config.Identity
 	bundle := filepath.Dir(cachedManifestPath(d.config.StateRoot, spec.Image))
 	if strings.HasPrefix(spec.Image, ocitemplate.Prefix) {
