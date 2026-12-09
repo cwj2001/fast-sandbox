@@ -1,0 +1,70 @@
+internal/runtime/firecracker/state.go
+  s_a94665e7713c8e::t_4be73595109c87 89
+internal/runtime/directvm/lifecycle.go
+  s_a94665e7713c8e::t_f63d421307dd74 117,130,230,234,254,261,263,266-271,293-303,306,537
+internal/runtime/firecracker/native_attachment_linux.go
+  s_a94665e7713c8e::t_e7babcd5c111e5 1-114,118-126,128-129,132-276,283-298
+  s_a94665e7713c8e::t_d60cdee2430002 277-282
+  s_a94665e7713c8e::t_14e000ef83a07a 115-117,127,130-131
+internal/runtime/directvm/native_attachment_test.go
+  s_a94665e7713c8e::t_745ac627ec0dd8 1-345
+internal/fastlet/sandbox/actions_native_test.go
+  s_a94665e7713c8e::t_32f59d7319dcaa 1-6,8-32,36,39-51,54-57,59-74,76-116
+  s_a94665e7713c8e::t_bb1d97063aa80a 7,33-35,37-38,52-53,58,75
+docs/concepts/sandbox-actions.md
+  s_a94665e7713c8e::t_01e5140511fba1 214
+  s_a94665e7713c8e::t_eee6920c2e9382 215
+internal/fastlet/sandbox/manager.go
+  s_a94665e7713c8e::t_bd7c8ea3555360 233
+internal/runtime/directvm/contract.go
+  s_a94665e7713c8e::t_73ea477704b2ac 13,202,319-324
+  s_a94665e7713c8e::t_eddb2797c91958 325-326
+internal/runtime/firecracker/instance_store.go
+  s_a94665e7713c8e::t_70d035c204d344 432,517
+internal/fastlet/sandbox/actions.go
+  s_a94665e7713c8e::t_f37cf4dd56ed38 126-144
+  s_a94665e7713c8e::t_f90ce71bc495ad 115-125
+internal/runtime/directvm/recovery.go
+  s_a94665e7713c8e::t_2b10f2b7f3f49e 238-248,388-398,448
+internal/runtime/firecracker/native_attachment_other.go
+  s_a94665e7713c8e::t_ec48099fa7968f 1-36
+internal/runtime/firecracker/native_attachment_test.go
+  s_a94665e7713c8e::t_ee31d191847ec9 1-492
+internal/runtime/directvm/coordinator.go
+  s_a94665e7713c8e::t_2533c0655d7381 35-40,61,109,189,230-231
+  s_a94665e7713c8e::t_16c775bb94c322 232
+internal/runtime/firecracker/backend.go
+  s_a94665e7713c8e::t_d525acc36c2ddf 55,189,218
+internal/runtime/firecracker/vmm_engine.go
+  s_a94665e7713c8e::t_fa66a4a22eaa7a 82
+internal/runtime/contract/sandbox_runtime.go
+  s_a94665e7713c8e::t_ce9cfd6b962f33 9,142-148,218
+internal/runtime/directvm/native_attachment.go
+  s_a94665e7713c8e::t_9c1b8547b76296 1-113
+internal/fastlet/action/manager.go
+  s_a94665e7713c8e::t_394db5fe6c4271 349,381-382,466-506,634,641,649-654,711-712,714-716,720-724,1095,1112,1114-1122,1139,1155,1174,1186,1189-1201,1218,1803-1820,1822-1826,1832,1834,1836
+internal/fastlet/action/manager_test.go
+  s_a94665e7713c8e::t_fec9b567f41112 43,66,1117-1426
+internal/fastlet/network/manager.go
+  s_a94665e7713c8e::t_44af40fa386306 73,190,201-203,320,348-349,404,406-411,787,789-791,815-817
+internal/fastlet/network/manager_test.go
+  s_a94665e7713c8e::t_f099759aa7209e 706-851
+internal/protocol/action/types.go
+  s_a94665e7713c8e::t_c958b097b66e69 98-108,111,188-189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4c31243bd3a2a9d796178f0a2eeca2b35a97c326",
+  "prompts": {},
+  "sessions": {
+    "s_a94665e7713c8e": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "99db1649-8445-4f12-b859-c897e50fb603",
+        "model": "gemini-4-neon-xhigh"
+      },
+      "human_author": "unknown"
+    }
+  }
+}
