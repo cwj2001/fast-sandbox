@@ -1,0 +1,14 @@
+internal/fastlet/action/manager_test.go
+  h_80542e13e8372a 1080-1170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bfea13d72fb4845e37c1cd4dd10abfdc8573efe9",
+  "prompts": {},
+  "humans": {
+    "h_80542e13e8372a": {
+      "author": "cwj2001 <2965241316@qq.com>"
+    }
+  }
+}
