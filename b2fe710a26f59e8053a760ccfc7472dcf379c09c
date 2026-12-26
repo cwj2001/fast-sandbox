@@ -1,0 +1,94 @@
+internal/fastlet/sandbox/runtime.go
+  h_b23a6a8439c0dd 21
+internal/runtime/firecracker/native_attachment_linux.go
+  s_a94665e7713c8e::t_94f4712f36df53 17,29-43,46-50,52-55,89
+  s_a94665e7713c8e::t_50027c0eaa04c0 44-45,63,69,95,113,116,174,176,188,191,196,207-209,213,223,227,236,239,243,247,251,253,267-268
+  s_a94665e7713c8e::t_6adcb12b954a45 51,91,102
+  s_a94665e7713c8e::t_d1857643ace924 56-57,173,175,179,183,230
+  s_a94665e7713c8e::t_a3f2c540fcb3f9 60-61,64-66,260-261,263-264
+  s_a94665e7713c8e::t_c0dc0178c91e03 79,125-127,231-232
+  h_b23a6a8439c0dd 1-16,18-28,58-59,62,67-68,70-78,80-88,90,92-94,96-101,103-112,114-115,117-124,128-172,177-178,180-182,184-187,189-190,192-195,197-206,210-212,214-222,224-226,228-229,233-235,237-238,240-242,244-246,248-250,252,254-259,262,265-266,269-271
+  s_a94665e7713c8e::t_b42c7b8785b8aa 272-273
+internal/runtime/firecracker/state.go
+  s_a94665e7713c8e::t_fd22f1df5fa697 57
+internal/fastlet/action/manager.go
+  h_b23a6a8439c0dd 347-349,381-382,466-472,474,476,478-479,481-483,485-486,491,495-508,636,643,651-654,656,723,725,1116,1122-1124,1190,1195-1202,1806,1814-1821,1824-1826
+  s_a94665e7713c8e::t_b111c8fbec551f 1808
+  s_a94665e7713c8e::t_eb6f951d221eb4 480,713-714,716-718,1097,1114,1118,1141,1175,1187,1192,1219,1804-1805,1811-1813,1823,1827,1833,1835,1837
+  s_a94665e7713c8e::t_6c2e7898d14d53 489-490
+  s_a94665e7713c8e::t_46f7bcb3521d5a 473,475,477,484,655
+  s_a94665e7713c8e::t_3c80a842258c44 487-488,492,722,724,726,1117,1191
+  s_a94665e7713c8e::t_80cbaa21d3690a 1807
+  s_a94665e7713c8e::t_d718433254a968 493-494,1119-1121,1193-1194,1809-1810
+internal/runtime/firecracker/rootfs_coordinator.go
+  h_b23a6a8439c0dd 526
+internal/fastlet/sandbox/actions.go
+  s_a94665e7713c8e::t_d9efbfe02a4046 116-119
+  s_a94665e7713c8e::t_63e756eae2ef24 137,140
+  h_b23a6a8439c0dd 16,115,120-136,138-139,141-142
+internal/runtime/contract/runtime.go
+  h_b23a6a8439c0dd 15,105-108
+  s_a94665e7713c8e::t_7e7407994f3c69 103-104
+internal/protocol/action/types.go
+  h_b23a6a8439c0dd 99-108,111,189
+  s_a94665e7713c8e::t_979399d6e96d23 188
+  s_a94665e7713c8e::t_a1d7a3893a7b4c 98
+internal/runtime/firecracker/driver.go
+  s_a94665e7713c8e::t_6d5ed5dc0a2636 1021
+  h_b23a6a8439c0dd 1253,1399,1557
+  s_a94665e7713c8e::t_3c2e15c4fdaada 1020
+  s_f2964829ec5a60::t_6de5e72f1b9398 1022
+internal/fastlet/sandbox/manager.go
+  h_b23a6a8439c0dd 236
+internal/runtime/firecracker/native_attachment_test.go
+  s_a94665e7713c8e::t_e7c3d80ad64c16 109,212,220-247
+  h_b23a6a8439c0dd 1-21,23-83,85-108,110-121,123-136,138-198,200,206-211,213
+  s_a94665e7713c8e::t_0c285eb5986858 22,199,201-204
+  s_a94665e7713c8e::t_4c09332d0c6a52 84,122,137,205
+  s_a94665e7713c8e::t_a5e62f450fb898 214-219,248
+internal/fastlet/sandbox/actions_native_test.go
+  s_a94665e7713c8e::t_761a41afc5b056 76-82,92,96
+  h_b23a6a8439c0dd 1-75,83-91,93-95,97-100
+internal/runtime/firecracker/native_attachment_other.go
+  s_a94665e7713c8e::t_e76516d3b41bb0 13,16
+  s_a94665e7713c8e::t_47c7cacdcfa337 14
+  h_b23a6a8439c0dd 1-12,15,17-18
+  s_a94665e7713c8e::t_e202748517d786 19-20
+docs/concepts/sandbox-actions.md
+  s_a94665e7713c8e::t_92f0416423c48a 275-276
+internal/fastlet/action/manager_test.go
+  s_a94665e7713c8e::t_40f4eefc62d766 1164-1166,1170-1209,1211-1215,1222,1239,1241-1295
+  s_a94665e7713c8e::t_a1f407b7ff0c19 1216,1225-1226,1229,1231,1236
+  h_b23a6a8439c0dd 43,66,1117-1163,1167-1169,1210,1232-1233,1237-1238,1240,1296-1312,1314-1371
+  s_a94665e7713c8e::t_c053cd71baf2f3 1217-1221,1223-1224,1227-1228,1230,1313
+  s_a94665e7713c8e::t_4d8d0f828d5641 1234-1235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b2fe710a26f59e8053a760ccfc7472dcf379c09c",
+  "prompts": {},
+  "humans": {
+    "h_b23a6a8439c0dd": {
+      "author": "unknown"
+    }
+  },
+  "sessions": {
+    "s_a94665e7713c8e": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "99db1649-8445-4f12-b859-c897e50fb603",
+        "model": "gemini-4-neon-xhigh"
+      },
+      "human_author": null
+    },
+    "s_f2964829ec5a60": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "565a729a-2e3f-45c4-b2b3-766ee9143922",
+        "model": "gemini-4-neon-xhigh"
+      },
+      "human_author": "unknown"
+    }
+  }
+}

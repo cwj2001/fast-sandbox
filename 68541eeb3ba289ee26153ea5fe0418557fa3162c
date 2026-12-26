@@ -1,0 +1,40 @@
+internal/fastlet/action/manager.go
+  h_b23a6a8439c0dd 347-349,381-382,466-510,638,645,653-658,664,679,715,718,721-728,740,1099,1118-1124,1141,1181,1196-1205,1222,1808-1812,1818,1820,1822
+internal/fastlet/action/manager_test.go
+  h_b23a6a8439c0dd 43,66,1117-1277
+internal/fastlet/sandbox/actions.go
+  h_b23a6a8439c0dd 16,115-138
+internal/fastlet/sandbox/actions_native_test.go
+  h_b23a6a8439c0dd 1-102
+internal/fastlet/sandbox/manager.go
+  h_b23a6a8439c0dd 236
+internal/fastlet/sandbox/runtime.go
+  h_b23a6a8439c0dd 21
+internal/protocol/action/types.go
+  h_b23a6a8439c0dd 98-111,114,191-195
+internal/runtime/contract/runtime.go
+  h_b23a6a8439c0dd 15,103-110
+internal/runtime/firecracker/driver.go
+  h_b23a6a8439c0dd 948-952,1255,1401,1559
+internal/runtime/firecracker/native_attachment_linux.go
+  h_b23a6a8439c0dd 1-261
+internal/runtime/firecracker/native_attachment_other.go
+  h_b23a6a8439c0dd 1-16
+internal/runtime/firecracker/native_attachment_test.go
+  h_b23a6a8439c0dd 1-242
+internal/runtime/firecracker/rootfs_coordinator.go
+  h_b23a6a8439c0dd 526
+internal/runtime/firecracker/state.go
+  h_b23a6a8439c0dd 57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "68541eeb3ba289ee26153ea5fe0418557fa3162c",
+  "prompts": {},
+  "humans": {
+    "h_b23a6a8439c0dd": {
+      "author": "unknown"
+    }
+  }
+}

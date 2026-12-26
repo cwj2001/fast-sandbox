@@ -1,0 +1,23 @@
+internal/fastlet/network/manager_test.go
+  s_42cbc1d7a19531::t_23333e635524da 202
+  s_42cbc1d7a19531::t_34ccb4a66ee049 177-191,193,195-196,198-201,203-223
+  s_42cbc1d7a19531::t_31470c0f62a3f0 192,194,197
+internal/fastlet/network/manager.go
+  s_42cbc1d7a19531::t_b075cf4e0a1919 402,404-408
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eaaf216395a5e6d17e6104a51399f92790c257e4",
+  "prompts": {},
+  "sessions": {
+    "s_42cbc1d7a19531": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "868ae7e6-aa05-480e-a92e-bd41359a4aa9",
+        "model": "gemini-4-neon-xhigh"
+      },
+      "human_author": "cwj2001 <2965241316@qq.com>"
+    }
+  }
+}

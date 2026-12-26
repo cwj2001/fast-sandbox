@@ -1,0 +1,20 @@
+cmd/sandboxtemplate-builder/convert.go
+  h_b23a6a8439c0dd 207-217,220,231-237,240-257,260,263,266,272-275,279-293,295-298,300-313,331-332,335-339,347,350,353,387,391-392,405,420-421,423-427,433
+cmd/sandboxtemplate-builder/execd_extract_test.go
+  h_b23a6a8439c0dd 1-287
+cmd/sandboxtemplate-builder/mitm.go
+  h_b23a6a8439c0dd 100-101,104-108
+cmd/sandboxtemplate-builder/oci.go
+  h_b23a6a8439c0dd 132-168,177-183,188-199,201,203-205,207,209-233,237-259,262,265,267-288,290-297,301-305,307-311,313-315,317-463,466-493
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "95e057d82b63608b7f539a90b5bdf2f18de234b6",
+  "prompts": {},
+  "humans": {
+    "h_b23a6a8439c0dd": {
+      "author": "unknown"
+    }
+  }
+}

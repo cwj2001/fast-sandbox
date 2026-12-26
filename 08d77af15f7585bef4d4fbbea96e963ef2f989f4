@@ -1,0 +1,47 @@
+cmd/sandboxtemplate-builder/convert.go
+  s_6776ade5fad3c3::t_d942e13f5dda1b 246-248,456
+  s_6776ade5fad3c3::t_6e6c8be7c2d08e 325
+  s_6776ade5fad3c3::t_bb890ebd256381 215-222,309-311
+  s_6776ade5fad3c3::t_0def6c2b493369 260-263,265
+  s_6776ade5fad3c3::t_8a930acc04a72e 230-231,233,235-245,249-259,264,266-267,269,283-284,287,290,296-304,306-308,312,314-324,327,345-350,353,445-450
+  s_6776ade5fad3c3::t_3207a1a9c5d4e4 225-226,234
+  s_6776ade5fad3c3::t_76589b78de0966 214,326,459
+cmd/sandboxtemplate-builder/mitm.go
+  s_6776ade5fad3c3::t_91849246ea53ca 105,108
+  s_6776ade5fad3c3::t_1c3a48dde1eade 100-104
+cmd/sandboxtemplate-builder/oci.go
+  s_6776ade5fad3c3::t_fbda1394fca307 232-236,239,241,275-277,279-280,322
+  s_6776ade5fad3c3::t_6e276d70416bb0 132,136-144,147-148,151-155,158-159,168-178,184-186,195,217,242,294-295,297-299,302-305,311,314
+  s_6776ade5fad3c3::t_3987df7f57b61b 145-146,149-150,196,199-200,246-248,251
+  s_6776ade5fad3c3::t_0ac13e7dd24fd6 179
+  s_6776ade5fad3c3::t_fcb795aeec7b3d 223
+  s_6776ade5fad3c3::t_c9116adae19f41 273-274,326-328,330
+  s_6776ade5fad3c3::t_350ed6f699cd7b 264
+  s_6776ade5fad3c3::t_d2e5d066478a7c 205-206,208,215-216,218-222,224-229,243,245,249,254,257-258,261-263,267-268,272,278,281-284,286-287,289-291
+  s_6776ade5fad3c3::t_88b22fecd942ec 197-198
+  s_6776ade5fad3c3::t_0c474cf8228150 307-308
+  s_6776ade5fad3c3::t_1476d92673bfe6 133-135,285,316,319-321,324-325
+  s_6776ade5fad3c3::t_60e3ab9b4fffbd 288
+  s_6776ade5fad3c3::t_b35951f5b79bc7 194,270
+  s_6776ade5fad3c3::t_c7c5ddac3a3b59 240
+  s_6776ade5fad3c3::t_e790d31580e4b2 207,230-231,237-238
+cmd/sandboxtemplate-builder/execd_hardening_test.go
+  s_6776ade5fad3c3::t_6d91ae3e838710 1-58,63-373
+  s_6776ade5fad3c3::t_fe283b5c95d72a 59-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "08d77af15f7585bef4d4fbbea96e963ef2f989f4",
+  "prompts": {},
+  "sessions": {
+    "s_6776ade5fad3c3": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "21c31267-e3d9-4cb5-b443-baa47a7d0544",
+        "model": "gemini-4-neon-xhigh"
+      },
+      "human_author": "unknown"
+    }
+  }
+}

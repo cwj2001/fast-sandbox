@@ -1,0 +1,125 @@
+internal/runtime/firecracker/state.go
+  s_a94665e7713c8e::t_fd22f1df5fa697 57
+docs/concepts/sandbox-actions.md
+  s_a94665e7713c8e::t_af80a5e05f12d4 214-215
+  s_a94665e7713c8e::t_92f0416423c48a 277-278
+internal/runtime/firecracker/native_attachment_linux.go
+  s_a94665e7713c8e::t_50027c0eaa04c0 44-45,62,68,119,164,166,178,181,186,197-199,203,213,217,226,229,233,237,241,243,257-258
+  s_a94665e7713c8e::t_b42c7b8785b8aa 262-263
+  s_a94665e7713c8e::t_6adcb12b954a45 51,90,108
+  s_a94665e7713c8e::t_c0dc0178c91e03 78
+  s_a94665e7713c8e::t_c42714df0ffefd 56
+  s_a94665e7713c8e::t_a3f2c540fcb3f9 59-60,63-65,250-251,253-254
+  s_a94665e7713c8e::t_94f4712f36df53 17,29-43,46-50,52-55,88
+  s_a94665e7713c8e::t_ff1a9bc1b95b85 94-104,220-222
+  h_b23a6a8439c0dd 1-16,18-28,57-58,61,66-67,69-77,79-87,89,91-93,105-107,109-118,120-162,167-168,170-172,174-177,179-180,182-185,187-196,200-202,204-212,214-216,218-219,223-225,227-228,230-232,234-236,238-240,242,244-249,252,255-256,259-261
+  s_a94665e7713c8e::t_d1857643ace924 163,165,169,173
+internal/fastlet/sandbox/runtime.go
+  h_b23a6a8439c0dd 21
+internal/fastlet/network/manager.go
+  s_a94665e7713c8e::t_6b72c396c8cb06 73,201-203,320,348-349,404,784,786-788,812-814
+  s_a94665e7713c8e::t_a7371283993139 190
+internal/runtime/firecracker/rootfs_coordinator.go
+  h_b23a6a8439c0dd 526
+internal/fastlet/sandbox/actions_native_test.go
+  s_a94665e7713c8e::t_761a41afc5b056 76-82,92,96
+  h_b23a6a8439c0dd 1-75,83-91,93-95,97-100
+internal/fastlet/network/manager_test.go
+  s_a94665e7713c8e::t_55a6008befb80c 706-763,766-767,775-776
+  s_a94665e7713c8e::t_8142b87a2c33f1 764-765,768-774
+internal/runtime/firecracker/native_attachment_test.go
+  s_a94665e7713c8e::t_0c285eb5986858 23,200,202-205
+  s_a94665e7713c8e::t_06184c3245fbcb 21,249-300
+  s_a94665e7713c8e::t_e7c3d80ad64c16 110,213,221-248
+  s_a94665e7713c8e::t_4c09332d0c6a52 85,123,138,206
+  s_a94665e7713c8e::t_7eddea36048691 302-337,339-355
+  h_b23a6a8439c0dd 1-20,22,24-84,86-109,111-122,124-137,139-199,201,207-212,214
+  s_a94665e7713c8e::t_db6a98ae4176bb 338
+  s_a94665e7713c8e::t_a5e62f450fb898 215-220,301
+internal/runtime/firecracker/driver.go
+  s_a94665e7713c8e::t_32393295e4372c 1366
+  s_a94665e7713c8e::t_d8830a5f564921 1455-1460
+  s_a94665e7713c8e::t_712ac1b6396385 617-619,1365,1444-1454,1461-1466
+  s_a94665e7713c8e::t_6d5ed5dc0a2636 1024
+  s_a94665e7713c8e::t_3c2e15c4fdaada 1023
+  s_f2964829ec5a60::t_6de5e72f1b9398 1025
+  h_b23a6a8439c0dd 1256,1405,1589
+  s_52b0259aaca272::t_ae2c6701b25153 1367,1467-1469
+internal/runtime/firecracker/rootfs_boot.go
+  s_a94665e7713c8e::t_26b95e77673718 52
+  s_a94665e7713c8e::t_665cbe820c05dc 46-51
+internal/fastlet/action/manager.go
+  s_a94665e7713c8e::t_80cbaa21d3690a 1806
+  s_a94665e7713c8e::t_d718433254a968 492-493,1118-1120,1192-1193,1808-1809
+  s_a94665e7713c8e::t_dde5a0bc188fdc 349,715,721,723,1836
+  s_a94665e7713c8e::t_6c2e7898d14d53 488-489
+  s_a94665e7713c8e::t_3c80a842258c44 486-487,491,725,1116,1190
+  s_a94665e7713c8e::t_09ffcbddf34bb6 475-476
+  s_a94665e7713c8e::t_46f7bcb3521d5a 473,483,654
+  s_a94665e7713c8e::t_b111c8fbec551f 1807
+  h_b23a6a8439c0dd 381-382,466-472,474,477-478,480-482,484-485,490,494-507,635,642,650-653,655,722,724,1115,1121-1123,1189,1194-1201,1805,1813-1820,1823-1825
+  s_a94665e7713c8e::t_eb6f951d221eb4 479,712-713,716-717,1096,1113,1117,1140,1174,1186,1191,1218,1803-1804,1810-1812,1822,1826,1832,1834
+internal/fastlet/sandbox/manager.go
+  h_b23a6a8439c0dd 236
+internal/protocol/action/types.go
+  s_a94665e7713c8e::t_a1d7a3893a7b4c 98
+  h_b23a6a8439c0dd 99-108,111,189
+  s_a94665e7713c8e::t_979399d6e96d23 188
+internal/runtime/firecracker/native_attachment_other.go
+  s_a94665e7713c8e::t_e76516d3b41bb0 14
+  h_b23a6a8439c0dd 1-12,15-16
+  s_a94665e7713c8e::t_e202748517d786 17-18
+  s_a94665e7713c8e::t_a59c6a984ef74f 13
+  s_a94665e7713c8e::t_7801c15ba86d06 19-20
+internal/fastlet/sandbox/actions.go
+  s_a94665e7713c8e::t_7b2d68abf2cea8 118,129-139
+  h_b23a6a8439c0dd 16,115,120-124,126,128,140-141
+  s_a94665e7713c8e::t_80d7f200594eb3 116-117,119
+  s_a94665e7713c8e::t_ea21e5b875f83e 125,127
+internal/fastlet/action/manager_test.go
+  s_a94665e7713c8e::t_40f4eefc62d766 1164-1166,1170-1209,1211-1215,1222,1239,1241-1295
+  s_a94665e7713c8e::t_a1f407b7ff0c19 1216,1225-1226,1229,1231,1236
+  s_a94665e7713c8e::t_4d8d0f828d5641 1234-1235
+  h_b23a6a8439c0dd 43,66,1117-1163,1167-1169,1210,1232-1233,1237-1238,1240,1296-1312,1314-1371
+  s_a94665e7713c8e::t_c053cd71baf2f3 1217-1221,1223-1224,1227-1228,1230,1313
+internal/runtime/contract/runtime.go
+  h_b23a6a8439c0dd 15,105-108
+  s_a94665e7713c8e::t_7e7407994f3c69 103-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bb6ef44c3f40a78fd32c2fae172bfbae4d0324ab",
+  "prompts": {},
+  "humans": {
+    "h_b23a6a8439c0dd": {
+      "author": "unknown"
+    }
+  },
+  "sessions": {
+    "s_52b0259aaca272": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "9984f2eb-d17b-4622-8d51-b31831ac3cb0",
+        "model": "gemini-4-neon-xhigh"
+      },
+      "human_author": "unknown"
+    },
+    "s_a94665e7713c8e": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "99db1649-8445-4f12-b859-c897e50fb603",
+        "model": "gemini-4-neon-xhigh"
+      },
+      "human_author": null
+    },
+    "s_f2964829ec5a60": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "565a729a-2e3f-45c4-b2b3-766ee9143922",
+        "model": "gemini-4-neon-xhigh"
+      },
+      "human_author": "unknown"
+    }
+  }
+}

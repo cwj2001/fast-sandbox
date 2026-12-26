@@ -1,0 +1,68 @@
+internal/fastlet/sandbox/runtime.go
+  h_b23a6a8439c0dd 15
+internal/runtime/firecracker/client.go
+  h_b23a6a8439c0dd 117
+internal/runtime/firecracker/state.go
+  h_b23a6a8439c0dd 57-58
+internal/runtime/firecracker/native_attachment_linux.go
+  h_b23a6a8439c0dd 1-279
+api/v1alpha2/validation.go
+  h_b23a6a8439c0dd 174-184
+internal/runtime/firecracker/rootfs_lifecycle_lock.go
+  h_b23a6a8439c0dd 163
+internal/fastlet/sandbox/manager.go
+  h_b23a6a8439c0dd 233-234,239-254
+internal/protocol/action/types.go
+  h_b23a6a8439c0dd 98-130,133
+internal/runtime/firecracker/rootfs_coordinator.go
+  h_b23a6a8439c0dd 358,526
+internal/runtime/firecracker/driver_test.go
+  h_b23a6a8439c0dd 7,276-279
+internal/fastlet/action/manager.go
+  h_b23a6a8439c0dd 15-16,22,43-48,64-68,379-380,422-439,463-484,1109-1121,1123,1193-1205,1208,1439-1441,1453-1455,1839-1864,1866-1931
+  h_b23a6a8439c0dd 1865
+internal/runtime/firecracker/rootfs_identity_linux.go
+  h_b23a6a8439c0dd 56-59,61-77,80-88
+internal/controlplane/reconciler/sandboxpool_controller.go
+  h_b23a6a8439c0dd 46,220-232,1523-1526,1528-1547,1580-1582
+internal/runtime/firecracker/native_attachment_linux_test.go
+  h_b23a6a8439c0dd 1-114
+internal/runtime/firecracker/rootfs_identity_other.go
+  h_b23a6a8439c0dd 12
+api/v1alpha2/sandboxpool_types.go
+  h_b23a6a8439c0dd 241-251
+api/v1alpha2/validation_test.go
+  h_b23a6a8439c0dd 147-241
+internal/runtime/firecracker/native_attachment_other.go
+  h_b23a6a8439c0dd 1-24
+internal/runtime/firecracker/native_attachment.go
+  h_b23a6a8439c0dd 1-475
+internal/fastlet/sandbox/actions.go
+  h_b23a6a8439c0dd 9-10,12,19,133-246
+internal/fastlet/sandbox/actions_native_test.go
+  h_b23a6a8439c0dd 1-276
+internal/fastlet/action/manager_test.go
+  h_b23a6a8439c0dd 1115-1253,1269-1399
+  h_b23a6a8439c0dd 1254-1268
+internal/runtime/firecracker/native_attachment_test.go
+  h_b23a6a8439c0dd 1-482
+internal/runtime/firecracker/driver.go
+  h_b23a6a8439c0dd 68-80,168-171,613-616,623-625,889,898,971-986,1280,1385-1388,1393-1395,1452-1455,1462-1464,1597,2212
+internal/runtime/contract/runtime.go
+  h_b23a6a8439c0dd 215-248
+config/crd/sandbox.fast.io_sandboxpools.yaml
+  h_b23a6a8439c0dd 102-112
+internal/controlplane/reconciler/sandboxpool_controller_test.go
+  h_b23a6a8439c0dd 40,3635-3696
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "85d97f67197078ef752a25be30c2f1e1e201923a",
+  "prompts": {},
+  "humans": {
+    "h_b23a6a8439c0dd": {
+      "author": "unknown"
+    }
+  }
+}
