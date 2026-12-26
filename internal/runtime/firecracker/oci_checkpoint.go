@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -33,6 +32,9 @@ const (
 	defaultMaxPublishingPinnedBytes   = 16 << 30
 	defaultMaxConcurrentPacks         = 2
 	defaultDelayedUploadSoftWatermark = 60
+	defaultMaxConcurrentDeletes       = 32
+	minDeleteExecRemaining            = 2 * time.Second
+	defaultFSBVMMaxProcs              = 4
 	defaultOCIPushRetryInitialBackoff = 2 * time.Second
 	defaultOCIPushRetryMaxBackoff     = 30 * time.Second
 	defaultDetachedPublishTimeout     = 6 * time.Hour
@@ -495,7 +497,7 @@ func reclaimCheckpointBlobsWith(
 	if runFSBVM != nil {
 		output, err = runFSBVM(ctx, args, nil)
 	} else {
-		output, err = exec.CommandContext(ctx, "fsb-vm", args...).CombinedOutput()
+		output, err = newFSBVMCommand(ctx, args).CombinedOutput()
 	}
 	if err != nil {
 		return fmt.Errorf("reclaim checkpoint blobs: %w: %s", err, output)

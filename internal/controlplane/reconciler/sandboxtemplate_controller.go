@@ -71,6 +71,10 @@ const builderImageEnv = "SANDBOX_TEMPLATE_SPEC"
 // Persist the pair ID in the build Pod so reconciler retries reuse it.
 const buildIDEnvName = "SANDBOX_TEMPLATE_BUILD_ID"
 
+// Preserve the existing native flag for clusters running older native builders.
+const builderPCIEnabledEnvName = "FSB_NATIVE_PCI_ENABLED"
+const builderOCIPCIEnabledEnvName = "FSB_PCI_ENABLED"
+
 // sandboxTemplateBuildLabel links a build Pod to its SandboxTemplate (name
 // and namespace; the Pod also carries an owner reference — the labels let
 // the controller adopt, watch and prune builds cheaply);
@@ -107,6 +111,19 @@ const BuildNodeSelectorAnnotation = "sandbox.fast.io/build-node-selector"
 // invalid BuildNodeSelectorAnnotation. Annotation edits do not bump the
 // generation, so the failure is re-evaluated once the annotation is fixed.
 const reasonInvalidBuildNodeSelector = "InvalidBuildNodeSelector"
+
+// PCIEnabledAnnotation opts a SandboxTemplate build into Firecracker
+// VirtIO-PCI transport instead of the default MMIO (pci=off). Allowed values
+// are "true" and "false" (absent defaults to "false"). An invalid value fails the build with
+// reasonInvalidPCIEnabled instead of creating a Pod. The annotation is read
+// when the build Pod is created; changing a valid annotation does not rebuild
+// an already built generation.
+const PCIEnabledAnnotation = "sandbox.fast.io/pci-enabled"
+
+// reasonInvalidPCIEnabled marks a build failed by an invalid
+// PCIEnabledAnnotation. Annotation edits do not bump the generation, so the
+// failure is re-evaluated once the annotation is fixed.
+const reasonInvalidPCIEnabled = "InvalidPCIEnabled"
 
 // sandboxTemplatePublishSecretDir is where the build Pod mounts the
 // template's publishSecretRef; the builder reads the credential keys as files
@@ -184,9 +201,9 @@ func (r *SandboxTemplateReconciler) Reconcile(ctx context.Context, request ctrl.
 	// the earliest retention expiry so a quiet cluster still reaps them. The
 	// exceptions are a failure caused by the platform artifact store not
 	// being configured yet (the store is read live, so that state is retried
-	// and can heal without a template change) and an invalid build node
-	// selector annotation that has since been fixed (annotation edits do not
-	// bump the generation).
+	// and can heal without a template change) and an invalid build annotation
+	// (build-node-selector or pci-enabled) that has since been fixed
+	// (annotation edits do not bump the generation).
 	if template.Status.ObservedGeneration == template.Generation &&
 		(template.Status.Phase == apiv1alpha2.SandboxTemplatePhaseSucceeded ||
 			template.Status.Phase == apiv1alpha2.SandboxTemplatePhaseFailed) &&
@@ -210,6 +227,15 @@ func (r *SandboxTemplateReconciler) Reconcile(ctx context.Context, request ctrl.
 		if err := r.Status().Update(ctx, &template); err != nil {
 			return ctrl.Result{}, err
 		}
+	}
+
+	// A new generation supersedes any in-flight build: delete stale Pods of
+	// earlier generations immediately (running or not) so a tenant churning
+	// generations cannot stack up concurrent privileged builds. This runs
+	// before any check that can fail the generation, so a superseded builder
+	// never outlives a terminal Failed template.
+	if err := r.cleanupStalePods(ctx, &template); err != nil {
+		return ctrl.Result{}, err
 	}
 
 	// Resolve the effective publish target before any build state is
@@ -247,17 +273,10 @@ func (r *SandboxTemplateReconciler) Reconcile(ctx context.Context, request ctrl.
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	// A new generation supersedes any in-flight build: delete stale Pods of
-	// earlier generations immediately (running or not) so a tenant churning
-	// generations cannot stack up concurrent privileged builds.
-	if err := r.cleanupStalePods(ctx, &template); err != nil {
-		return ctrl.Result{}, err
-	}
 
 	// A MITM certificate selector with an empty Secret name would only fail
 	// later at Pod admission with an opaque apiserver error; surface it as a
-	// terminal build failure instead. This runs after cleanupStalePods so a
-	// superseded build Pod never outlives a terminal Failed template.
+	// terminal build failure instead.
 	if cert := template.Spec.EgressMITMCertificate; cert != nil && cert.SecretRef.Name == "" {
 		err := fmt.Errorf("spec.egressMitmCertificate.secretRef.name is required")
 		if failErr := r.failBuild(ctx, &template, "InvalidMITMCertificate", err); failErr != nil {
@@ -664,6 +683,13 @@ func (r *SandboxTemplateReconciler) createBuildPod(ctx context.Context, template
 	if endpoint != "" {
 		env = append(env, corev1.EnvVar{Name: "AWS_ENDPOINT_URL", Value: endpoint})
 	}
+	pciEnv, err := templatePCIEnvName(template)
+	if err != nil {
+		return err
+	}
+	if pciEnv != "" {
+		env = append(env, corev1.EnvVar{Name: pciEnv, Value: "1"})
+	}
 	env = appendControllerNetworkCIDREnv(env)
 
 	// The build Pod runs the sandbox template builder: privileged for the
@@ -987,11 +1013,15 @@ func (r *SandboxTemplateReconciler) updatePhase(ctx context.Context, template *a
 }
 
 // startBuild creates the build Pod for the current generation and marks the
-// template Building. An invalid build node selector annotation is a user
-// error, so it fails the build terminally before any Pod exists.
+// template Building. Invalid build annotations (build node selector or PCI
+// opt-in) are user errors, so they fail the build terminally before any Pod
+// exists.
 func (r *SandboxTemplateReconciler) startBuild(ctx context.Context, template *apiv1alpha2.SandboxTemplate, output apiv1alpha2.OutputSpec, endpoint string) error {
 	if _, err := templateBuildNodeSelector(template); err != nil {
 		return r.failBuild(ctx, template, reasonInvalidBuildNodeSelector, err)
+	}
+	if _, err := templatePCIEnvName(template); err != nil {
+		return r.failBuild(ctx, template, reasonInvalidPCIEnabled, err)
 	}
 	if err := r.createBuildPod(ctx, template, output, endpoint); err != nil {
 		return err
@@ -1002,9 +1032,11 @@ func (r *SandboxTemplateReconciler) startBuild(ctx context.Context, template *ap
 
 // failedBuildRetryable reports whether a terminal Failed phase can heal
 // without a generation bump: the platform artifact store was not configured
-// yet, or an invalid build node selector annotation has since been fixed.
+// yet, or an invalid build annotation has since been fixed.
 func failedBuildRetryable(template *apiv1alpha2.SandboxTemplate) bool {
-	return failedArtifactStoreUnconfigured(template) || failedBuildNodeSelectorFixed(template)
+	return failedArtifactStoreUnconfigured(template) ||
+		failedBuildNodeSelectorFixed(template) ||
+		failedPCIEnabledFixed(template)
 }
 
 // failedArtifactStoreUnconfigured reports whether a terminal Failed phase is
@@ -1039,6 +1071,40 @@ func failedBuildNodeSelectorFixed(template *apiv1alpha2.SandboxTemplate) bool {
 		}
 	}
 	return false
+}
+
+// failedPCIEnabledFixed reports whether a terminal Failed phase was caused by
+// an invalid PCIEnabledAnnotation that is now valid, so the
+// build can be retried without a generation bump.
+func failedPCIEnabledFixed(template *apiv1alpha2.SandboxTemplate) bool {
+	if template.Status.Phase != apiv1alpha2.SandboxTemplatePhaseFailed {
+		return false
+	}
+	for _, condition := range template.Status.Conditions {
+		if condition.Type == apiv1alpha2.SandboxTemplateConditionBuildSucceeded {
+			if condition.Reason != reasonInvalidPCIEnabled {
+				return false
+			}
+			_, err := templatePCIEnvName(template)
+			return err == nil
+		}
+	}
+	return false
+}
+
+// templatePCIEnvName returns an empty name for MMIO. Reject malformed annotations before creating the Pod.
+func templatePCIEnvName(template *apiv1alpha2.SandboxTemplate) (string, error) {
+	raw, ok := template.Annotations[PCIEnabledAnnotation]
+	if !ok || raw == "false" {
+		return "", nil
+	}
+	if raw != "true" {
+		return "", fmt.Errorf("annotation %s must be \"true\" or \"false\", got %q", PCIEnabledAnnotation, raw)
+	}
+	if template.Spec.Output.Format == apiv1alpha2.ArtifactFormatOverlayBD {
+		return builderOCIPCIEnabledEnvName, nil
+	}
+	return builderPCIEnabledEnvName, nil
 }
 
 // layerTemplateBuildNodeSelector layers the template's

@@ -99,12 +99,23 @@ func (t *snapshotTask) status() fastletapi.SnapshotStatus {
 func (m *SandboxManager) SnapshotCapabilities() []string {
 	snapshotNode := m.caps.Node
 	snapshotNode.RootfsBootCreate = false
+	snapshotNode.Volumes = false
 	return snapshotNode.HeartbeatTokens()
 }
 
 // Capabilities lists the optional operations this Fastlet can serve.
 func (m *SandboxManager) Capabilities() []string {
 	return m.caps.Node.HeartbeatTokens()
+}
+
+// HeartbeatCapabilities returns advertised capabilities gated by live optional
+// subsystem health (omitting CapabilityVolumes when the volume probe is degraded).
+func (m *SandboxManager) HeartbeatCapabilities(volumeConfigured, volumeReady bool) []string {
+	node := m.caps.Node
+	if volumeConfigured && !volumeReady {
+		node.Volumes = false
+	}
+	return node.HeartbeatTokens()
 }
 
 func (m *SandboxManager) supportsRootfsBootCreate() bool {
@@ -192,9 +203,6 @@ func (m *SandboxManager) admitSnapshotLocked(req *fastletapi.CreateSnapshotReque
 	}
 	if failure := validateIdentityFence(m.fastletPodUID, metadata, req.Identity.Sandbox); failure != nil {
 		return nil, failure
-	}
-	if m.requiresStrictActionHandling(metadata.Config.ActionsAPIVersion) {
-		return nil, fastletError(fastletapi.ErrorSnapshotUnsupported, "Actions v2 management does not support snapshots in this release", false)
 	}
 	if metadata.Phase != sandboxStateRunning || metadata.RecoveryRequired {
 		return nil, fastletError(fastletapi.ErrorRuntimeUnavailable,

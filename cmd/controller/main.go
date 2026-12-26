@@ -14,13 +14,12 @@ import (
 	"sync/atomic"
 	"time"
 
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials"
 	authenticationv1 "k8s.io/api/authentication/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/types"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	corev1client "k8s.io/client-go/kubernetes/typed/core/v1"
@@ -304,11 +303,20 @@ func main() { //nolint:gocognit,gocyclo,funlen,maintidx // pre-existing flag wir
 		Client:        manager.GetClient(),
 		DurableReader: durableClient,
 	}
+	var volumeClaimTracker *fastpath.VolumeClaimTracker
+	if role.RunsFastPath() {
+		volumeClaimTracker = fastpath.NewVolumeClaimTracker()
+	}
 	if role.RunsControllers() {
+		var onSandboxFinalizerRemoved func(namespace, name string, uid types.UID)
+		if volumeClaimTracker != nil {
+			onSandboxFinalizerRemoved = volumeClaimTracker.Release
+		}
 		if err := (&reconciler.SandboxReconciler{
 			Client: manager.GetClient(), Scheme: manager.GetScheme(), Orchestrator: orchestrator,
-			MaxConcurrentReconciles: sandboxReconcileWorkers,
-			Retention:               retentionConfig,
+			MaxConcurrentReconciles:   sandboxReconcileWorkers,
+			Retention:                 retentionConfig,
+			OnSandboxFinalizerRemoved: onSandboxFinalizerRemoved,
 		}).SetupWithManager(manager); err != nil {
 			klog.ErrorS(err, "Register Sandbox controller")
 			os.Exit(1)
@@ -374,6 +382,12 @@ func main() { //nolint:gocognit,gocyclo,funlen,maintidx // pre-existing flag wir
 		klog.ErrorS(err, "Register Fastlet heartbeat Pod informer")
 		os.Exit(1)
 	}
+	if volumeClaimTracker != nil {
+		if err := volumeClaimTracker.RegisterInformer(runContext, manager.GetCache()); err != nil {
+			klog.ErrorS(err, "Register Sandbox informer for VolumeClaimTracker")
+			os.Exit(1)
+		}
+	}
 	if err := manager.Add(heartbeatLoop); err != nil {
 		klog.ErrorS(err, "Register Fastlet heartbeat loop")
 		os.Exit(1)
@@ -397,8 +411,8 @@ func main() { //nolint:gocognit,gocyclo,funlen,maintidx // pre-existing flag wir
 			os.Exit(1)
 		}
 		defer listener.Close()
-		var grpcServer *grpc.Server
 		var tlsConfig *tls.Config
+		var callerAuth *fastpath.CallerAuthenticator
 		if fastPathAuthEnabled {
 			tlsConfig, err = fastPathTLS(fastPathCert, fastPathKey)
 			if err != nil {
@@ -410,28 +424,22 @@ func main() { //nolint:gocognit,gocyclo,funlen,maintidx // pre-existing flag wir
 				klog.ErrorS(err, "Load FastPath caller policy")
 				os.Exit(1)
 			}
-			callerAuth, err := fastpath.NewCallerAuthenticator(fastletAuthIssuer, grants, nil)
+			callerAuth, err = fastpath.NewCallerAuthenticator(fastletAuthIssuer, grants, nil)
 			if err != nil {
 				klog.ErrorS(err, "Initialize FastPath caller authentication")
 				os.Exit(1)
 			}
-			grpcServer = grpc.NewServer(
-				grpc.Creds(credentials.NewTLS(tlsConfig)),
-				grpc.ChainUnaryInterceptor(callerAuth.UnaryInterceptor, observability.UnaryServerInterceptor("fastpath")),
-				grpc.ChainStreamInterceptor(callerAuth.StreamInterceptor),
-			)
 		} else {
 			klog.InfoS("FastPath caller authentication disabled; serving legacy plaintext gRPC")
-			grpcServer = grpc.NewServer(
-				grpc.ChainUnaryInterceptor(observability.UnaryServerInterceptor("fastpath")),
-			)
 		}
+		grpcServer := newFastPathGRPCServer(tlsConfig, callerAuth)
 		fastpathv2.RegisterFastPathServiceServer(grpcServer, &fastpath.Server{
 			K8sClient: durableClient, RouteCache: manager.GetClient(), Orchestrator: orchestrator,
 			DiagnosticsClient: fastletClient,
 			CredentialIssuer:  credentialIssuer, SandboxProxyBaseURL: sandboxProxyBaseURL,
-			Retention:       retentionConfig,
-			ManifestDeleter: snapshotManifestDeleter,
+			Retention:          retentionConfig,
+			ManifestDeleter:    snapshotManifestDeleter,
+			VolumeClaimTracker: volumeClaimTracker,
 		})
 		httpServer := newFastPathHTTPServer(fastPathHTTPPort, grpcServer)
 		if httpServer != nil {
@@ -455,10 +463,19 @@ func main() { //nolint:gocognit,gocyclo,funlen,maintidx // pre-existing flag wir
 			httpServer.Listener = httpListener
 		}
 		if err := manager.Add(&fastPathServer{
-			address:             fastPathAddress,
-			grpcServer:          grpcServer,
-			grpcListener:        listener,
-			httpServer:          httpServer,
+			address:      fastPathAddress,
+			grpcServer:   grpcServer,
+			grpcListener: listener,
+			httpServer:   httpServer,
+			beforeServe: func(ctx context.Context) error {
+				if !manager.GetCache().WaitForCacheSync(ctx) {
+					if err := ctx.Err(); err != nil {
+						return err
+					}
+					return errors.New("informer cache stopped before synchronization completed")
+				}
+				return volumeClaimTracker.Hydrate(ctx, manager.GetCache())
+			},
 			gracefulStopTimeout: defaultFastPathGracefulStopTimeout,
 		}); err != nil {
 			klog.ErrorS(err, "Register FastPath server")

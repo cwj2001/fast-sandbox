@@ -14,8 +14,51 @@ import (
 	"time"
 )
 
-const Protocol = "fsb-freeze-v1"
-const MaxRequestBytes = 4096
+const (
+	Protocol        = "fsb-freeze-v1"
+	MaxRequestBytes = 16384
+
+	defaultRequestDeadline        = 5 * time.Second
+	mountVolumesRequestDeadline   = 30 * time.Second
+	quiesceVolumesRequestDeadline = 15 * time.Second
+
+	methodCapabilities   = "capabilities"
+	methodFreeze         = "freeze"
+	methodThaw           = "thaw"
+	methodStatus         = "status"
+	methodSetTime        = "settime"
+	methodMountVolumes   = "mount_volumes"
+	methodQuiesceVolumes = "quiesce_volumes"
+)
+
+type VolumeMountTarget struct {
+	MountPath string `json:"mountPath"`
+	SubPath   string `json:"subPath,omitempty"`
+	ReadOnly  bool   `json:"readOnly,omitempty"`
+}
+
+type VolumeSpec struct {
+	FSUUID        string              `json:"fsUuid"`
+	ReadOnly      bool                `json:"readOnly,omitempty"`
+	NeedsRecovery bool                `json:"needsRecovery,omitempty"`
+	Mounts        []VolumeMountTarget `json:"mounts"`
+}
+
+type VolumeQuiesceAction string
+
+const (
+	VolumeQuiesceFreeze  VolumeQuiesceAction = "freeze"
+	VolumeQuiesceThaw    VolumeQuiesceAction = "thaw"
+	VolumeQuiesceUnmount VolumeQuiesceAction = "unmount"
+)
+
+// VolumeQuiesceResult reports writable volume recovery requirements from
+// quiesce_volumes(unmount) when busy mounts fall back to FIFREEZE + MNT_DETACH
+// instead of completing a clean ext4 unmount.
+type VolumeQuiesceResult struct {
+	NeedsRecoveryVolumes   []string
+	VolumeRecoveryRequired bool
+}
 
 // Request is a single-line JSON record on a stream authenticated as the host.
 // Capabilities discovers the agent epoch; other operations must echo that
@@ -29,7 +72,10 @@ type Request struct {
 	OperationID string `json:"operationId,omitempty"`
 	LeaseMillis int64  `json:"leaseMillis,omitempty"`
 	// TimeUnixNano carries the host CLOCK_REALTIME reading for settime.
-	TimeUnixNano int64 `json:"timeUnixNano,omitempty"`
+	TimeUnixNano            int64               `json:"timeUnixNano,omitempty"`
+	Volumes                 []VolumeSpec        `json:"volumes,omitempty"`
+	ExpectEntrypointRestart bool                `json:"expectEntrypointRestart,omitempty"`
+	QuiesceAction           VolumeQuiesceAction `json:"quiesceAction,omitempty"`
 }
 type Response struct {
 	HelperVersion  string `json:"helperVersion,omitempty"`
@@ -45,6 +91,14 @@ type Response struct {
 	Failure        string `json:"failure,omitempty"`
 	// TimeUnixNano echoes the guest CLOCK_REALTIME reading after settime.
 	TimeUnixNano int64 `json:"timeUnixNano,omitempty"`
+	// NeedsRecoveryVolumes lists canonical lowercase fsUuids of writable volumes
+	// that hit EBUSY during quiesce_volumes(unmount) and fell back to FIFREEZE +
+	// MNT_DETACH without a clean ext4 unmount.
+	NeedsRecoveryVolumes []string `json:"needsRecoveryVolumes,omitempty"`
+	// VolumeRecoveryRequired reports that at least one writable volume fell back
+	// to FIFREEZE + MNT_DETACH without a resolved fsUuid, requiring all attached
+	// RWO volumes to be flagged for recovery.
+	VolumeRecoveryRequired bool `json:"volumeRecoveryRequired,omitempty"`
 }
 
 // Service binds each generation to a unique operation ID.
@@ -56,6 +110,7 @@ type Service struct {
 	epoch         string
 	generation    uint64
 	operationID   string
+	volumes       *volumeState
 }
 
 func NewService(manager *Manager) (*Service, error) {
@@ -70,7 +125,20 @@ func NewService(manager *Manager) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Service{manager: manager, epoch: hex.EncodeToString(nonce[:]), helperVersion: version}, nil
+	return &Service{
+		manager:       manager,
+		epoch:         hex.EncodeToString(nonce[:]),
+		helperVersion: version,
+		volumes:       newVolumeState(),
+	}, nil
+}
+
+// Close releases retained volume descriptors and cancels any pending volume
+// auto-thaw timer when the service exits.
+func (s *Service) Close() {
+	if s.volumes != nil {
+		s.volumes.close()
+	}
 }
 
 var helperExecutableVersion = sync.OnceValues(func() (string, error) {
@@ -100,25 +168,47 @@ var helperExecutableVersion = sync.OnceValues(func() (string, error) {
 
 func (s *Service) Handle(r Request) Response {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	out := Response{HelperVersion: s.helperVersion, Protocol: Protocol, Epoch: s.epoch, Generation: s.generation, MaxLeaseMillis: s.manager.maxLease.Milliseconds()}
 	if identity, ok := s.manager.fs.(interface{ ProtectionIdentity() (string, string) }); ok {
 		out.ProtectedMount, out.Filesystem = identity.ProtectionIdentity()
 	}
 	fail := func(message string) Response { out.Error = message; return out }
 	if r.Protocol != Protocol {
+		s.mu.Unlock()
 		return fail("unsupported protocol")
 	}
 	if r.Method == methodCapabilities {
+		s.mu.Unlock()
 		return out
 	}
 	if r.Epoch != s.epoch {
+		s.mu.Unlock()
 		return fail("agent epoch mismatch")
 	}
-	// settime returns before the freeze generation/operation fencing below;
-	// every other method must be classified by stateMachineMethod.
+	// Volume operations serialize on s.volumes.opMu instead of holding s.mu so
+	// slow e2fsck/mount/freeze calls never starve 5s capabilities, settime, or
+	// rootfs freeze/status/thaw RPCs.
 	switch r.Method {
-	case methodSetTime:
+	case methodMountVolumes:
+		s.mu.Unlock()
+		if err := s.handleMountVolumes(r); err != nil {
+			return fail(err.Error())
+		}
+		return out
+	case methodQuiesceVolumes:
+		s.mu.Unlock()
+		res, err := s.handleQuiesceVolumes(r)
+		out.NeedsRecoveryVolumes = res.NeedsRecoveryVolumes
+		out.VolumeRecoveryRequired = res.VolumeRecoveryRequired
+		if err != nil {
+			return fail(err.Error())
+		}
+		return out
+	}
+	defer s.mu.Unlock()
+	// settime returns before the rootfs freeze generation/operation fencing
+	// below; every other method must be classified by stateMachineMethod.
+	if r.Method == methodSetTime {
 		if r.TimeUnixNano <= 0 {
 			return fail("positive timeUnixNano required")
 		}
@@ -202,16 +292,59 @@ func (s *Service) ServeOne(reader io.Reader, writer io.Writer) error {
 	if err := dec.Decode(&extra); err != io.EOF {
 		return errors.New("expected one JSON request")
 	}
+	// Extend the initial 5s transport deadline before Handle acquires s.mu so
+	// multi-drive mount_volumes and quiesce_volumes do not time out mid-call.
+	if req.Protocol == Protocol {
+		if err := extendRequestDeadline(req.Method, reader, writer); err != nil {
+			return err
+		}
+	}
 	return json.NewEncoder(writer).Encode(s.Handle(req))
 }
 
-const (
-	methodCapabilities = "capabilities"
-	methodFreeze       = "freeze"
-	methodThaw         = "thaw"
-	methodStatus       = "status"
-	methodSetTime      = "settime"
-)
+type deadlineSetter interface {
+	SetDeadline(time.Time) error
+}
+
+func extendRequestDeadline(method string, reader io.Reader, writer io.Writer) error {
+	var timeout time.Duration
+	switch method {
+	case methodMountVolumes:
+		timeout = mountVolumesRequestDeadline
+	case methodQuiesceVolumes:
+		timeout = quiesceVolumesRequestDeadline
+	default:
+		return nil
+	}
+	deadline := time.Now().Add(timeout)
+	var err error
+	if ds, ok := writer.(deadlineSetter); ok {
+		err = ds.SetDeadline(deadline)
+	} else if ds, ok := reader.(deadlineSetter); ok {
+		err = ds.SetDeadline(deadline)
+	}
+	if err != nil && !errors.Is(err, os.ErrNoDeadline) {
+		return err
+	}
+	return nil
+}
+
+func (s *Service) handleMountVolumes(r Request) error {
+	if r.Generation != 0 || r.OperationID != "" || r.LeaseMillis != 0 || r.TimeUnixNano != 0 || r.QuiesceAction != "" {
+		return errors.New("unexpected fields on mount_volumes request")
+	}
+	return s.volumes.mountVolumes(r.Volumes, r.ExpectEntrypointRestart)
+}
+
+func (s *Service) handleQuiesceVolumes(r Request) (VolumeQuiesceResult, error) {
+	if r.Generation != 0 || r.TimeUnixNano != 0 || len(r.Volumes) != 0 || r.ExpectEntrypointRestart || len(r.OperationID) > 128 {
+		return VolumeQuiesceResult{}, errors.New("unexpected fields on quiesce_volumes request")
+	}
+	if r.QuiesceAction == VolumeQuiesceUnmount && r.OperationID != "" {
+		return VolumeQuiesceResult{}, errors.New("operationId only allowed on freeze/thaw")
+	}
+	return s.volumes.quiesceVolumes(r.QuiesceAction, r.LeaseMillis, r.OperationID)
+}
 
 // stateMachineMethod is the single classifier for the freeze-family methods
 // (freeze/thaw/status): Service.Handle rejects unclassified methods on it

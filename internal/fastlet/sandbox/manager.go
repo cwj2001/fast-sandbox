@@ -20,6 +20,7 @@ import (
 	actionapi "fast-sandbox/internal/protocol/action"
 	fastletapi "fast-sandbox/internal/protocol/fastlet"
 	runtimecontract "fast-sandbox/internal/runtime/contract"
+	volumecontract "fast-sandbox/internal/volume/contract"
 	"fast-sandbox/pkg/util/idgen"
 )
 
@@ -39,6 +40,7 @@ type SandboxManagerConfig struct {
 	InfraRevision      string
 	InfraManager       *fastletinfra.Manager
 	ActionManager      *fastletaction.Manager
+	VolumeProbe        volumecontract.ProbeFunc
 }
 
 type SandboxManager struct {
@@ -55,6 +57,10 @@ type SandboxManager struct {
 	runtime                     runtimecontract.SandboxRuntime
 	caps                        runtimecontract.Capabilities
 	probe                       runtimecontract.ProbeFunc
+	volumeProbe                 volumecontract.ProbeFunc
+	volumeProbeTimeout          time.Duration
+	volumeProbeMu               sync.Mutex
+	volumeProbeFlight           *volumeProbeFlight
 	runtimeName                 string
 	capacity                    int
 	runtimeProfileHash          string
@@ -102,9 +108,13 @@ type SandboxManager struct {
 	routePublisher   RoutePublisher
 	dataPlaneWorkers map[string]dataPlaneWorker
 	// deleteWorkers prevents multiple lifecycle callbacks from tearing down
-	// one Sandbox concurrently after its Action owner has retired.
+	// one Sandbox concurrently.
 	deleteWorkers        map[string]*SandboxMetadata
 	deleteRetryRequested map[string]*SandboxMetadata
+	// releasePausedDeletes remembers SandboxMetadata entries whose deletion was
+	// requested with ReleasePaused=true so transient route/stop retries stay on
+	// StopAndMarkReaping/ReapSandbox instead of falling back to DeleteSandbox.
+	releasePausedDeletes map[string]*SandboxMetadata
 	// reaping tracks paused Sandboxes whose VMMs have already been stopped and
 	// detached from m.sandboxes while background resource reclamation finishes.
 	reaping        map[string]*reapingEntry
@@ -125,10 +135,6 @@ type SandboxManager struct {
 	heartbeatSequence atomic.Uint64
 	// sandboxes  sandboxID -> metadata
 	sandboxes map[string]*SandboxMetadata
-	// createDeletePending remembers that a strict DELETE was accepted while
-	// Create was still committing the runtime. The runtime is only torn down
-	// after that Create path has produced the concrete metadata owner.
-	createDeletePending map[string]bool
 	// snapshots tracks in-memory snapshot tasks keyed by the SandboxSnapshot
 	// UID (snapshot.go). Tasks are ephemeral and never survive a restart.
 	snapshots    map[string]*snapshotTask
@@ -211,7 +217,7 @@ func NewSandboxManagerWithBackend(backend runtimecontract.Backend, probe runtime
 		}
 	}
 	manager := &SandboxManager{
-		runtime: backend.Runtime, caps: backend.Capabilities, probe: probe,
+		runtime: backend.Runtime, caps: backend.Capabilities, probe: probe, volumeProbe: config.VolumeProbe,
 		runtimeName: string(config.RuntimeName), capacity: config.Capacity,
 		runtimeProfileHash: config.RuntimeProfileHash,
 		resourceProfile:    profile, resourceProfileHash: resourceHash,
@@ -235,13 +241,13 @@ func NewSandboxManagerWithBackend(backend runtimecontract.Backend, probe runtime
 		dataPlaneWorkers:       make(map[string]dataPlaneWorker),
 		deleteWorkers:          make(map[string]*SandboxMetadata),
 		deleteRetryRequested:   make(map[string]*SandboxMetadata),
+		releasePausedDeletes:   make(map[string]*SandboxMetadata),
 		reaping:                make(map[string]*reapingEntry),
 		reapingChanged:         make(chan struct{}),
 		terminalFailureWorkers: make(map[string]*SandboxMetadata),
 		imageBootWorkers:       make(map[string]imageBootWorker),
 		runtimeMessages:        make(map[string]string),
 		sandboxes:              make(map[string]*SandboxMetadata),
-		createDeletePending:    make(map[string]bool),
 		snapshots:              make(map[string]*snapshotTask),
 	}
 	if manager.actionManager != nil {
@@ -453,7 +459,14 @@ func (m *SandboxManager) retryFailedDeletion(meta SandboxMetadata) {
 	m.mu.RLock()
 	current := m.sandboxes[id]
 	retry := current != nil && current.Config.Identity == meta.Config.Identity && current.Phase == sandboxStateDeleteFailed
+	releasePaused := retry && m.releasePausedDeletes[id] == current && m.caps.AsyncReaper != nil
 	m.mu.RUnlock()
+	if releasePaused {
+		go func() {
+			_, _, _ = m.tryReleasePausedSync(context.Background(), id, current, false)
+		}()
+		return
+	}
 	if retry {
 		go m.asyncDelete(context.Background(), id, current)
 	}
@@ -470,6 +483,22 @@ func (m *SandboxManager) asyncDelete(ctx context.Context, sandboxID string, expe
 		m.deleteRetryRequested[sandboxID] = expected
 		m.mu.Unlock()
 		return
+	}
+	if m.releasePausedDeletes[sandboxID] == expected && m.caps.AsyncReaper != nil {
+		m.mu.Unlock()
+		if _, handled, _ := m.tryReleasePausedSync(ctx, sandboxID, expected, false); handled {
+			return
+		}
+		m.mu.Lock()
+		if m.sandboxes[sandboxID] != expected {
+			m.mu.Unlock()
+			return
+		}
+		if m.deleteWorkers[sandboxID] == expected {
+			m.deleteRetryRequested[sandboxID] = expected
+			m.mu.Unlock()
+			return
+		}
 	}
 	m.deleteWorkers[sandboxID] = expected
 	delete(m.deleteRetryRequested, sandboxID)
@@ -494,27 +523,6 @@ func (m *SandboxManager) asyncDelete(ctx context.Context, sandboxID string, expe
 			go m.asyncDelete(observability.DetachRequest(ctx), sandboxID, expected)
 		}
 	}()
-	if m.requiresStrictActionHandling(expected.Config.ActionsAPIVersion) {
-		confirmCtx, confirmSpan := observability.Start(ctx, "fastlet.delete.action_confirm")
-		var err error
-		if m.actionManager == nil {
-			err = errors.New("strict Action Handler is unavailable; runtime cleanup is blocked")
-		} else {
-			err = m.actionManager.ConfirmOwnerRetired(confirmCtx, actionAttachment(expected))
-		}
-		observability.End(confirmSpan, err)
-		if err != nil {
-			deleteErr = err
-			m.mu.Lock()
-			if m.sandboxes[sandboxID] == expected {
-				expected.Phase = sandboxStateDeleteFailed
-				m.recordDiagnosticLocked(sandboxID, "error", "action", sandboxStateDeleteFailed, err.Error())
-			}
-			m.mu.Unlock()
-			klog.ErrorS(err, "strict Action owner is not confirmed retired; runtime cleanup blocked", "sandboxID", sandboxID)
-			return
-		}
-	}
 	if routeErr := m.removeRoute(ctx, expected); routeErr != nil {
 		deleteErr = routeErr
 		m.mu.Lock()
@@ -549,7 +557,6 @@ func (m *SandboxManager) asyncDelete(ctx context.Context, sandboxID string, expe
 		})
 		m.removeSandboxLocked(sandboxID)
 		delete(m.runtimeMessages, sandboxID)
-		delete(m.createDeletePending, sandboxID)
 		m.cacheProtection.Unprotect(expected.Config.Desired.Image, fastletcache.ProtectActive)
 		m.cacheProtection.ProtectHotUntil(expected.Config.Desired.Image, m.clock.Now().Add(time.Hour))
 		m.recordDiagnosticLocked(sandboxID, "info", "fastlet", "deleted", "proxy route and runtime resources were deleted")
@@ -699,8 +706,7 @@ func (m *SandboxManager) finishTerminalFailureWorker(sandboxID string, expected 
 	if m.terminalFailureWorkers[sandboxID] == expected {
 		delete(m.terminalFailureWorkers, sandboxID)
 	}
-	deleteAccepted := m.sandboxes[sandboxID] == expected &&
-		(expected.Phase == sandboxStateTerminating || expected.Phase == sandboxStateDeleting)
+	deleteAccepted := m.sandboxes[sandboxID] == expected && expected.Phase == sandboxStateTerminating
 	m.mu.Unlock()
 	if deleteAccepted {
 		go m.asyncDelete(context.Background(), sandboxID, expected)
@@ -711,20 +717,7 @@ func (m *SandboxManager) cleanupTerminalFailure(sandboxID string, expected *Sand
 	defer m.finishTerminalFailureWorker(sandboxID, expected)
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	if m.requiresStrictActionHandling(expected.Config.ActionsAPIVersion) {
-		if m.actionManager == nil {
-			m.recordTerminalCleanupError(sandboxID, expected, "strict Action Handler is unavailable")
-			return
-		}
-		if err := m.actionManager.DeleteOwned(ctx, actionAttachment(expected)); err != nil {
-			m.recordTerminalCleanupError(sandboxID, expected, err.Error())
-			return
-		}
-		if err := m.actionManager.ConfirmOwnerRetired(ctx, actionAttachment(expected)); err != nil {
-			m.recordTerminalCleanupError(sandboxID, expected, err.Error())
-			return
-		}
-	} else if m.actionManager != nil {
+	if m.actionManager != nil {
 		if err := m.actionManager.Delete(ctx, sandboxID); err != nil {
 			klog.ErrorS(err, "best-effort Action cleanup for exited Sandbox failed", "sandboxID", sandboxID)
 		}
@@ -950,6 +943,101 @@ func (m *SandboxManager) probeRuntime(ctx context.Context) CapabilityReport {
 	return m.probe(ctx)
 }
 
+const defaultVolumeProbeTimeout = 2 * time.Second
+
+type volumeProbeFlight struct {
+	done     chan struct{}
+	timedOut atomic.Bool
+	report   volumecontract.CapabilityReport
+}
+
+func (m *SandboxManager) volumeProbeWaitTimeout() time.Duration {
+	if m.volumeProbeTimeout > 0 {
+		return m.volumeProbeTimeout
+	}
+	return defaultVolumeProbeTimeout
+}
+
+// probeVolume runs the optional VolumeDriver probe asynchronously behind a
+// single-flight guard so uninterruptible NFS/FUSE syscalls cannot block
+// Fastlet heartbeats or pile up goroutines.
+func (m *SandboxManager) probeVolume(ctx context.Context) (volumecontract.CapabilityReport, bool) {
+	if m.volumeProbe == nil {
+		return volumecontract.CapabilityReport{}, false
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	timeout := m.volumeProbeWaitTimeout()
+
+	m.volumeProbeMu.Lock()
+	if flight := m.volumeProbeFlight; flight != nil {
+		m.volumeProbeMu.Unlock()
+		if flight.timedOut.Load() {
+			return volumecontract.CapabilityReport{
+				State:   volumecontract.CapabilityDegraded,
+				Reason:  "VolumeProbeTimedOut",
+				Message: "previous volume backend readiness probe is still blocked",
+			}, true
+		}
+		return m.waitVolumeProbeFlight(ctx, flight, timeout), true
+	}
+	flight := &volumeProbeFlight{done: make(chan struct{})}
+	m.volumeProbeFlight = flight
+	m.volumeProbeMu.Unlock()
+
+	probeCtx, probeCancel := context.WithTimeout(context.Background(), timeout)
+	go func() {
+		defer probeCancel()
+		flight.report = m.volumeProbe(probeCtx)
+		close(flight.done)
+		m.volumeProbeMu.Lock()
+		if m.volumeProbeFlight == flight {
+			m.volumeProbeFlight = nil
+		}
+		m.volumeProbeMu.Unlock()
+	}()
+
+	return m.waitVolumeProbeFlight(ctx, flight, timeout), true
+}
+
+func (m *SandboxManager) waitVolumeProbeFlight(
+	ctx context.Context,
+	flight *volumeProbeFlight,
+	timeout time.Duration,
+) volumecontract.CapabilityReport {
+	waitCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	select {
+	case <-flight.done:
+		return flight.report
+	case <-waitCtx.Done():
+		select {
+		case <-flight.done:
+			return flight.report
+		default:
+		}
+		flight.timedOut.Store(true)
+		return volumecontract.CapabilityReport{
+			State:   volumecontract.CapabilityDegraded,
+			Reason:  "VolumeProbeTimedOut",
+			Message: fmt.Sprintf("volume backend readiness probe timed out after %s: %v", timeout, waitCtx.Err()),
+		}
+	}
+}
+
+// VolumeStatus probes the optional VolumeDriver readiness independently of the
+// core runtime probe so degraded storage never crash-loops Fastlet or blocks
+// non-volume sandboxes.
+func (m *SandboxManager) VolumeStatus(ctx context.Context) (state, reason string, configured, ready bool) {
+	report, ok := m.probeVolume(ctx)
+	if !ok {
+		return "", "", false, false
+	}
+	return string(report.State), report.Reason, true, report.Ready()
+}
+
 func (m *SandboxManager) RuntimeDiagnostics(ctx context.Context) fastletapi.RuntimeDiagnostics {
 	report := m.probeRuntime(ctx)
 	infraRevision, infraReady, _, infraMessage := m.InfraStatus()
@@ -957,13 +1045,20 @@ func (m *SandboxManager) RuntimeDiagnostics(ctx context.Context) fastletapi.Runt
 	if infraReady {
 		infraState = string(apiv1alpha2.InfraComponentReady)
 	}
-	return fastletapi.RuntimeDiagnostics{
+	diag := fastletapi.RuntimeDiagnostics{
 		RuntimeProfileHash: m.runtimeProfileHash,
 		InfraRevision:      infraRevision, InfraState: infraState, InfraMessage: infraMessage,
 		State:   string(report.State),
 		Reason:  report.Reason,
 		Message: report.Message,
 	}
+	if volReport, ok := m.probeVolume(ctx); ok {
+		diag.VolumeDriver = string(volReport.Driver)
+		diag.VolumeState = string(volReport.State)
+		diag.VolumeReason = volReport.Reason
+		diag.VolumeMessage = volReport.Message
+	}
+	return diag
 }
 
 const (
